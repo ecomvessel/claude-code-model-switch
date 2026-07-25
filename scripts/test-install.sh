@@ -252,6 +252,13 @@ if [ "$mode" = "-rw-------" ]; then
 else
   fail "--update preserves permissions (600)" "got $mode"
 fi
+# The BACKUP must be just as restrictive — it holds the same content.
+bmode="$(ls -l "$H/.claude/"CLAUDE.md.bak.* 2>/dev/null | head -1 | cut -c1-10)"
+if [ "$bmode" = "-rw-------" ]; then
+  pass "--update backup is as restrictive as the original (600)"
+else
+  fail "--update backup is as restrictive as the original (600)" "got $bmode"
+fi
 rm -rf "$H"
 
 # ── 13. --update with nothing installed exits non-zero ──────────────────────

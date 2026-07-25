@@ -89,8 +89,10 @@ backup_path_for() {
   local candidate="$base" n=1
   while :; do
     # `set -C` makes `>` fail rather than truncate if the file already exists —
-    # the create is atomic, so only one racer can win a given name.
-    if (set -C; : > "$candidate") 2>/dev/null; then
+    # the create is atomic, so only one racer can win a given name. `umask 077`
+    # means the placeholder is never briefly world-readable; the caller then
+    # `cp -p`s over it, which applies the ORIGINAL file's mode.
+    if (umask 077; set -C; : > "$candidate") 2>/dev/null; then
       printf '%s' "$candidate"
       return 0
     fi
@@ -284,7 +286,9 @@ if [ "$do_update" -eq 1 ]; then
   if ! backup="$(backup_path_for "$target")"; then
     exit 1
   fi
-  cat "$target" > "$backup"
+  # cp -p onto the already-claimed name copies the content AND applies the source's
+  # mode, so a 0600 config never yields a 0644 backup.
+  cp -p "$target" "$backup"
   if ! write_atomically "$GLOBAL_SRC" "$target"; then
     echo "  Your file is unchanged. A copy is also at: $backup" >&2
     exit 1
