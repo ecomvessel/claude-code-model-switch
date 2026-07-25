@@ -72,10 +72,10 @@ H="$(new_home)"
 printf 'MY OWN CONFIG\n' > "$H/.claude/CLAUDE.md"
 printf 'CUSTOM SIDECAR CONTENT\n' > "$H/.claude/claude-code-model-switch.md"
 out="$(run_install "$H" --preset opus-5)"; rc=$?
-if [ "$rc" -ne 0 ]; then
-  pass "refusing a differing sidecar exits non-zero (does not fake success)"
+if [ "$rc" -eq 3 ]; then
+  pass "refusing a differing sidecar exits 3 (does not fake success)"
 else
-  fail "refusing a differing sidecar exits non-zero (does not fake success)" "rc=$rc"
+  fail "refusing a differing sidecar exits 3 (does not fake success)" "rc=$rc"
 fi
 if ! printf '%s' "$out" | grep -q "REQUIRED — installing this file"; then
   pass "refusing a differing sidecar does not print the success banner"
@@ -261,6 +261,79 @@ if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qi "nothing to update"; then
   pass "--update with no existing config exits non-zero"
 else
   fail "--update with no existing config exits non-zero" "$out"
+fi
+rm -rf "$H"
+
+# ── 15. --update through a SYMLINK updates the referent, keeping the link ────
+H="$(new_home)"
+mkdir -p "$H/dotfiles"
+cp "$REPO/presets/opus-4-8/CLAUDE.md" "$H/dotfiles/claude.md"
+ln -s "$H/dotfiles/claude.md" "$H/.claude/CLAUDE.md"
+out="$(run_install "$H" --preset opus-5 --update --yes)"
+if [ -L "$H/.claude/CLAUDE.md" ]; then
+  pass "[symlink] the symlink itself survives the update"
+else
+  fail "[symlink] the symlink itself survives the update" "it became a regular file"
+fi
+if grep -q "preset: opus-5" "$H/dotfiles/claude.md" 2>/dev/null; then
+  pass "[symlink] the referent received the new content"
+else
+  fail "[symlink] the referent received the new content" "$out"
+fi
+if ls "$H/dotfiles/"claude.md.bak.* >/dev/null 2>&1; then
+  pass "[symlink] backup written next to the referent"
+else
+  fail "[symlink] backup written next to the referent"
+fi
+rm -rf "$H"
+
+# ── 16. A dangling symlink is refused, not guessed at ───────────────────────
+H="$(new_home)"
+ln -s "$H/nope/missing.md" "$H/.claude/CLAUDE.md"
+out="$(run_install "$H" --preset opus-5 --update --yes)"; rc=$?
+if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qi "not a regular file"; then
+  pass "[symlink] dangling symlink is refused"
+else
+  fail "[symlink] dangling symlink is refused" "$out"
+fi
+rm -rf "$H"
+
+# ── 17. --repo still reports the repo file even when the global install is skipped ─
+H="$(new_home)"
+D="$(mktemp -d)"
+printf 'MY OWN CONFIG\n' > "$H/.claude/CLAUDE.md"
+printf 'CUSTOM SIDECAR\n' > "$H/.claude/claude-code-model-switch.md"
+out="$(cd "$D" && HOME="$H" bash "$REPO/install.sh" --preset opus-5 --repo 2>&1)"; rc=$?
+if [ -f "$D/CLAUDE.md" ] && printf '%s' "$out" | grep -qi "per-repo template above was written"; then
+  pass "[--repo] does not claim 'nothing installed' after writing the repo template"
+else
+  fail "[--repo] does not claim 'nothing installed' after writing the repo template" "$out"
+fi
+if [ "$rc" -eq 3 ]; then
+  pass "[--repo] still signals the skipped global install via exit 3"
+else
+  fail "[--repo] still signals the skipped global install via exit 3" "rc=$rc"
+fi
+rm -rf "$H" "$D"
+
+# ── 18. Concurrent updates each get their OWN backup ────────────────────────
+H="$(new_home)"
+cp "$REPO/presets/opus-4-8/CLAUDE.md" "$H/.claude/CLAUDE.md"
+for i in 1 2 3 4 5; do
+  ( HOME="$H" bash "$REPO/install.sh" --preset opus-5 --update --yes >/dev/null 2>&1 ) &
+done
+wait
+n_backups=$(ls "$H/.claude/" 2>/dev/null | grep -c 'CLAUDE\.md\.bak\.' || true)
+n_tmp=$(ls "$H/.claude/" 2>/dev/null | grep -c 'CLAUDE\.md\.tmp\.' || true)
+if [ "$n_backups" -ge 1 ] && [ "$n_tmp" -eq 0 ]; then
+  pass "[concurrent] backups created ($n_backups), no temp files left behind"
+else
+  fail "[concurrent] backups created, no temp files left behind" "backups=$n_backups tmp=$n_tmp"
+fi
+if grep -q "preset: opus-5" "$H/.claude/CLAUDE.md"; then
+  pass "[concurrent] final file is complete and correct"
+else
+  fail "[concurrent] final file is complete and correct"
 fi
 rm -rf "$H"
 

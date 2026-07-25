@@ -52,7 +52,7 @@ The Auto Mode Hard Line now *explicitly* names two actions that were previously 
 escalation list: **creating/rotating/revoking/transmitting any credential or secret**, and **sending
 anything to a customer** (email, SMS, push, or a message into a customer-facing channel or
 helpdesk). Both are gated on the action, not on the model's confidence. This applies to every
-preset, including `opus-4-8`.
+preset, including `opus-4-8`, and to the blank `templates/CLAUDE.global.md`.
 
 ### Changed: presets
 
@@ -95,6 +95,11 @@ without asking. It now leaves a differing sidecar alone and points you at `--upd
   write leaves your existing file completely untouched rather than truncated.
 - **Unstamped files are handled explicitly.** A v1 or hand-edited file gets a clear warning that
   this is a full replacement and custom edits will not be merged, plus the complete diff.
+- **Symlinked configs are respected.** If `~/.claude/CLAUDE.md` is a symlink into a dotfiles manager
+  (chezmoi, stow, yadm), `--update` follows it and rewrites the *referent*, so the link — and your
+  dotfiles setup — stays intact. A dangling symlink is refused rather than guessed at.
+- **Backups are claimed atomically**, so two installers running at once can't end up sharing one
+  backup file.
 
 ### Fixed: a refused install no longer reports success
 
@@ -104,16 +109,22 @@ nothing was installed and exits non-zero.
 
 ### New: CI actually tests the installer
 
-- `scripts/test-install.sh` — 30 behavioral tests against a throwaway `$HOME`: fresh install,
+- `scripts/test-install.sh` — 38 behavioral tests against a throwaway `$HOME`: fresh install,
   existing main file, existing sidecar (differing and identical), stamped update, unstamped update,
   ambiguous refusal, `--target`, no-TTY refusal, no-op re-runs, backup contents, permission
   preservation, and every preset installing cleanly. The interactive prompt is exercised over a
   **real PTY** (`scripts/_pty_run.py`) for both accept and decline — piping into `script` looked
   like it worked but never actually delivered the keystroke on macOS, so those assertions were
   passing for the wrong reason.
+  The PTY driver kills a stuck child and exits 124 rather than hanging CI.
+- Coverage also includes symlinked targets, dangling symlinks, `--repo` combined with a skipped
+  global install, and five concurrent updates.
 - `scripts/validate.sh` now also enforces a version stamp on every preset and greps for stale model
   names in active docs, with the compatibility preset and this changelog allowlisted. A half-finished
   migration fails CI instead of shipping.
+
+The suite is mutation-tested: assuming-yes without a terminal, restoring the silent sidecar
+overwrite, and skipping the backup are each caught.
 
 ---
 

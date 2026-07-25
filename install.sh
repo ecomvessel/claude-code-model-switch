@@ -65,15 +65,42 @@ confirm() {
   esac
 }
 
-# Pick a backup path that does not already exist.
+# Follow a symlink chain to the real file. Dotfiles managers (chezmoi, stow, yadm)
+# symlink ~/.claude/CLAUDE.md into their own store; writing the LINK instead of its
+# referent would silently detach the file from the manager. No `readlink -f` here —
+# it is not portable to older BSD/macOS.
+resolve_symlink() {
+  local path="$1" depth=0 link dir
+  while [ -L "$path" ] && [ "$depth" -lt 10 ]; do
+    link="$(readlink "$path")"
+    case "$link" in
+      /*) path="$link" ;;
+      *)  dir="$(dirname "$path")"; path="$dir/$link" ;;
+    esac
+    depth=$((depth + 1))
+  done
+  printf '%s' "$path"
+}
+
+# Claim a backup path ATOMICALLY. Two installers running at once must not agree on
+# the same filename and end up sharing one backup.
 backup_path_for() {
   local base="$1.bak.$(date +%Y%m%d%H%M%S)"
   local candidate="$base" n=1
-  while [ -e "$candidate" ]; do
+  while :; do
+    # `set -C` makes `>` fail rather than truncate if the file already exists —
+    # the create is atomic, so only one racer can win a given name.
+    if (set -C; : > "$candidate") 2>/dev/null; then
+      printf '%s' "$candidate"
+      return 0
+    fi
     candidate="$base.$n"
     n=$((n + 1))
+    if [ "$n" -gt 100 ]; then
+      echo "✗ Could not create a backup file next to $1" >&2
+      return 1
+    fi
   done
-  printf '%s' "$candidate"
 }
 
 # Replace $2 with the contents of $1 atomically, preserving $2's permissions and owner.
@@ -176,9 +203,11 @@ if [ "$do_update" -eq 1 ]; then
       exit 1
     else
       # Nothing stamped — pre-v2.0.0 install, or hand-written files.
+      # -L as well as -f: a DANGLING symlink is still a candidate we must report
+      # on rather than silently claim nothing is installed.
       existing=()
-      [ -f "$MAIN_FILE" ] && existing+=("$MAIN_FILE")
-      [ -f "$SIDE_FILE" ] && existing+=("$SIDE_FILE")
+      { [ -f "$MAIN_FILE" ] || [ -L "$MAIN_FILE" ]; } && existing+=("$MAIN_FILE")
+      { [ -f "$SIDE_FILE" ] || [ -L "$SIDE_FILE" ]; } && existing+=("$SIDE_FILE")
       if [ "${#existing[@]}" -eq 0 ]; then
         echo "Nothing to update — no existing config found." >&2
         echo "Run without --update to install fresh." >&2
@@ -191,6 +220,12 @@ if [ "$do_update" -eq 1 ]; then
         exit 1
       fi
       target="${existing[0]}"
+      if [ -L "$target" ] && [ ! -e "$target" ]; then
+        echo "✗ $target is a symlink pointing at '$(resolve_symlink "$target")'," >&2
+        echo "  which is not a regular file. Refusing to guess." >&2
+        echo "  Fix the link, or pass --target with the real path." >&2
+        exit 1
+      fi
       echo "! $target has no version stamp."
       echo "  That means it predates v2.0.0 or has been edited by hand."
       echo "  This is a FULL REPLACEMENT — your custom edits will NOT be merged in."
@@ -204,6 +239,20 @@ if [ "$do_update" -eq 1 ]; then
     echo "  Available presets:" >&2
     list_presets >&2
     exit 1
+  fi
+
+  if [ -L "$target" ]; then
+    resolved="$(resolve_symlink "$target")"
+    if [ ! -f "$resolved" ]; then
+      echo "✗ $target is a symlink pointing at '$resolved', which is not a regular file." >&2
+      echo "  Refusing to guess. Point --target at the real file." >&2
+      exit 1
+    fi
+    echo "! $target is a symlink (probably a dotfiles manager)."
+    echo "  Updating the file it points at, so the link stays intact:"
+    echo "      $resolved"
+    echo
+    target="$resolved"
   fi
 
   if cmp -s "$GLOBAL_SRC" "$target"; then
@@ -232,8 +281,10 @@ if [ "$do_update" -eq 1 ]; then
     exit 1
   fi
 
-  backup="$(backup_path_for "$target")"
-  cp -p "$target" "$backup"
+  if ! backup="$(backup_path_for "$target")"; then
+    exit 1
+  fi
+  cat "$target" > "$backup"
   if ! write_atomically "$GLOBAL_SRC" "$target"; then
     echo "  Your file is unchanged. A copy is also at: $backup" >&2
     exit 1
@@ -296,7 +347,12 @@ fi
 
 if [ "$nothing_installed" -eq 1 ]; then
   echo
-  echo "✗ Nothing was installed — your existing files were left as they are."
+  if [ "$want_repo" -eq 1 ]; then
+    echo "✗ The GLOBAL rules were not installed — your existing files were left as they are."
+    echo "  (The per-repo template above was written; only the global install was skipped.)"
+  else
+    echo "✗ Nothing was installed — your existing files were left as they are."
+  fi
   echo "  Use --update (shown above) if you actually want to replace one."
   exit 3
 fi
