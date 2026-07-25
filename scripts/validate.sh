@@ -19,6 +19,7 @@ required=(
   install.sh
   quick-install.sh
   scripts/test-install.sh
+  scripts/_pty_run.py
   templates/CLAUDE.global.md
   templates/CLAUDE.repo.md
   presets/README.md

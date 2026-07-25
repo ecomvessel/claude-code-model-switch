@@ -17,6 +17,16 @@ run_install() {
   HOME="$home" bash "$REPO/install.sh" "$@" 2>&1
 }
 
+# Run install.sh attached to a REAL PTY and feed it an answer, so the interactive
+# /dev/tty confirmation path is genuinely exercised (not just the --yes bypass).
+# Piping into `script` is not portable — on BSD/macOS the bytes never reach the
+# child's terminal — so a small Python PTY driver does it instead.
+have_pty() { command -v python3 >/dev/null 2>&1; }
+run_install_pty() {
+  local home="$1" answer="$2"; shift 2
+  HOME="$home" python3 "$REPO/scripts/_pty_run.py" "$answer" bash "$REPO/install.sh" "$@" 2>&1
+}
+
 new_home() {
   local d; d="$(mktemp -d)"
   mkdir -p "$d/.claude"
@@ -61,7 +71,17 @@ rm -rf "$H"
 H="$(new_home)"
 printf 'MY OWN CONFIG\n' > "$H/.claude/CLAUDE.md"
 printf 'CUSTOM SIDECAR CONTENT\n' > "$H/.claude/claude-code-model-switch.md"
-out="$(run_install "$H" --preset opus-5)"
+out="$(run_install "$H" --preset opus-5)"; rc=$?
+if [ "$rc" -ne 0 ]; then
+  pass "refusing a differing sidecar exits non-zero (does not fake success)"
+else
+  fail "refusing a differing sidecar exits non-zero (does not fake success)" "rc=$rc"
+fi
+if ! printf '%s' "$out" | grep -q "REQUIRED — installing this file"; then
+  pass "refusing a differing sidecar does not print the success banner"
+else
+  fail "refusing a differing sidecar does not print the success banner"
+fi
 if [ "$(cat "$H/.claude/claude-code-model-switch.md")" = "CUSTOM SIDECAR CONTENT" ]; then
   pass "differing sidecar NOT overwritten (regression guard)"
 else
@@ -153,23 +173,44 @@ else
 fi
 rm -rf "$H"
 
-# ── 9. Declining the prompt changes nothing ─────────────────────────────────
-H="$(new_home)"
-cp "$REPO/presets/opus-4-8/CLAUDE.md" "$H/.claude/CLAUDE.md"
-before="$(shasum "$H/.claude/CLAUDE.md" | awk '{print $1}')"
-out="$(printf 'n\n' | run_install "$H" --preset opus-5 --update)"; rc=$?
-after="$(shasum "$H/.claude/CLAUDE.md" | awk '{print $1}')"
-if [ "$before" = "$after" ] && [ "$rc" -ne 0 ]; then
-  pass "declining leaves the file unchanged and exits non-zero"
+# ── 9. Declining at a REAL terminal changes nothing ─────────────────────────
+if have_pty; then
+  H="$(new_home)"
+  cp "$REPO/presets/opus-4-8/CLAUDE.md" "$H/.claude/CLAUDE.md"
+  before="$(shasum "$H/.claude/CLAUDE.md" | awk '{print $1}')"
+  out="$(run_install_pty "$H" "n" --preset opus-5 --update)"; rc=$?
+  after="$(shasum "$H/.claude/CLAUDE.md" | awk '{print $1}')"
+  if [ "$before" = "$after" ] && [ "$rc" -ne 0 ]; then
+    pass "[pty] declining leaves the file unchanged and exits non-zero"
+  else
+    fail "[pty] declining leaves the file unchanged and exits non-zero" "$out"
+  fi
+  if ! ls "$H/.claude/"CLAUDE.md.bak.* >/dev/null 2>&1; then
+    pass "[pty] declining creates no backup"
+  else
+    fail "[pty] declining creates no backup"
+  fi
+  rm -rf "$H"
+
+  # 9b. Accepting at a real terminal DOES write — proves the prompt path works,
+  #     not just the --yes bypass.
+  H="$(new_home)"
+  cp "$REPO/presets/opus-4-8/CLAUDE.md" "$H/.claude/CLAUDE.md"
+  out="$(run_install_pty "$H" "y" --preset opus-5 --update)"; rc=$?
+  if [ "$rc" -eq 0 ] && grep -q "preset: opus-5" "$H/.claude/CLAUDE.md"; then
+    pass "[pty] accepting at the prompt writes the update"
+  else
+    fail "[pty] accepting at the prompt writes the update" "$out"
+  fi
+  if ls "$H/.claude/"CLAUDE.md.bak.* >/dev/null 2>&1; then
+    pass "[pty] accepting leaves a backup"
+  else
+    fail "[pty] accepting leaves a backup"
+  fi
+  rm -rf "$H"
 else
-  fail "declining leaves the file unchanged and exits non-zero" "$out"
+  echo "  skip  PTY tests (no 'script' command available)"
 fi
-if ! ls "$H/.claude/"CLAUDE.md.bak.* >/dev/null 2>&1; then
-  pass "declining creates no backup"
-else
-  fail "declining creates no backup"
-fi
-rm -rf "$H"
 
 # ── 10. Non-interactive with no TTY and no --yes must REFUSE, not assume yes ─
 H="$(new_home)"

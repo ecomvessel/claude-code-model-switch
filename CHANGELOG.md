@@ -46,8 +46,13 @@ delegates far more readily** than Opus 4.8, and that instructions telling it to 
   High-stakes *reasoning* stays on the seat, unprompted. High-stakes *actions* still ask — that gate
   is about safety, not cost, and it is unchanged.
 
-**No safety gate was weakened.** Production actions, the merge-safety tiers, the human `go` on
-production merges, and the two-lane git flow are all exactly as they were.
+**No safety gate was weakened — and one was strengthened.** Production actions, the merge-safety
+tiers, the human `go` on production merges, and the two-lane git flow are all exactly as they were.
+The Auto Mode Hard Line now *explicitly* names two actions that were previously only implied by the
+escalation list: **creating/rotating/revoking/transmitting any credential or secret**, and **sending
+anything to a customer** (email, SMS, push, or a message into a customer-facing channel or
+helpdesk). Both are gated on the action, not on the model's confidence. This applies to every
+preset, including `opus-4-8`.
 
 ### Changed: presets
 
@@ -85,15 +90,27 @@ without asking. It now leaves a differing sidecar alone and points you at `--upd
   the full diff, and asks before writing. Preserves file permissions. Reads confirmation from
   `/dev/tty` so it still works under `curl | bash` — and **refuses rather than assuming yes** when
   there's no terminal. `--yes` for CI.
+- **Updates are failure-atomic.** The new content is staged into a temp file beside the target
+  (seeded with the target's mode and owner) and then renamed into place. An interrupted or failed
+  write leaves your existing file completely untouched rather than truncated.
 - **Unstamped files are handled explicitly.** A v1 or hand-edited file gets a clear warning that
   this is a full replacement and custom edits will not be merged, plus the complete diff.
 
+### Fixed: a refused install no longer reports success
+
+If an existing sidecar file differed from the preset, the installer declined to overwrite it (good)
+but still printed the "you're all set" instructions and exited `0` (bad). It now says plainly that
+nothing was installed and exits non-zero.
+
 ### New: CI actually tests the installer
 
-- `scripts/test-install.sh` — 26 behavioral tests against a throwaway `$HOME`: fresh install,
+- `scripts/test-install.sh` — 30 behavioral tests against a throwaway `$HOME`: fresh install,
   existing main file, existing sidecar (differing and identical), stamped update, unstamped update,
-  ambiguous refusal, `--target`, declining the prompt, no-TTY refusal, no-op re-runs, backup
-  contents, permission preservation, and every preset installing cleanly.
+  ambiguous refusal, `--target`, no-TTY refusal, no-op re-runs, backup contents, permission
+  preservation, and every preset installing cleanly. The interactive prompt is exercised over a
+  **real PTY** (`scripts/_pty_run.py`) for both accept and decline — piping into `script` looked
+  like it worked but never actually delivered the keystroke on macOS, so those assertions were
+  passing for the wrong reason.
 - `scripts/validate.sh` now also enforces a version stamp on every preset and greps for stale model
   names in active docs, with the compatibility preset and this changelog allowlisted. A half-finished
   migration fails CI instead of shipping.

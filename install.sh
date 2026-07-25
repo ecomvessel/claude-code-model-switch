@@ -46,7 +46,10 @@ confirm() {
     echo "  (--yes given — proceeding)"
     return 0
   fi
-  if [ ! -r /dev/tty ]; then
+  # Actually try to OPEN the controlling terminal. `[ -r /dev/tty ]` is not a valid
+  # check: the node can exist and still fail to open ("Device not configured") when
+  # the process has no controlling terminal.
+  if ! { : < /dev/tty; } 2>/dev/null; then
     echo
     echo "✗ Need a yes/no answer but there is no terminal to ask on." >&2
     echo "  You are probably piping this script (curl | bash)." >&2
@@ -73,13 +76,33 @@ backup_path_for() {
   printf '%s' "$candidate"
 }
 
-# Overwrite via redirection: keeps the destination's inode, permissions, and owner.
-write_preserving_perms() {
-  cat "$1" > "$2"
+# Replace $2 with the contents of $1 atomically, preserving $2's permissions and owner.
+# Staged through a temp file in the same directory, then renamed — so a failed or
+# interrupted write can never leave the live config truncated or half-written.
+write_atomically() {
+  local src="$1" target="$2"
+  local tmp="${target}.tmp.$$"
+  # cp -p seeds tmp with the target's mode/owner; the redirect then replaces the
+  # CONTENT without disturbing that metadata.
+  if ! cp -p "$target" "$tmp" 2>/dev/null; then
+    echo "✗ Could not stage the update next to $target" >&2
+    return 1
+  fi
+  if ! cat "$src" > "$tmp"; then
+    rm -f "$tmp"
+    echo "✗ Write failed — $target left untouched." >&2
+    return 1
+  fi
+  if ! mv -f "$tmp" "$target"; then
+    rm -f "$tmp"
+    echo "✗ Could not replace $target — it is untouched." >&2
+    return 1
+  fi
 }
 
 want_repo=0
 do_update=0
+nothing_installed=0
 preset=""
 explicit_target=""
 while [ $# -gt 0 ]; do
@@ -211,7 +234,10 @@ if [ "$do_update" -eq 1 ]; then
 
   backup="$(backup_path_for "$target")"
   cp -p "$target" "$backup"
-  write_preserving_perms "$GLOBAL_SRC" "$target"
+  if ! write_atomically "$GLOBAL_SRC" "$target"; then
+    echo "  Your file is unchanged. A copy is also at: $backup" >&2
+    exit 1
+  fi
   echo
   echo "✓ Updated $target"
   echo "  Backup of your previous file: $backup"
@@ -240,6 +266,7 @@ else
       echo "• You already have $SIDE_FILE and it differs from this preset."
       echo "  NOT overwriting it. To replace it, review the change first:"
       echo "      ./install.sh --preset ${preset:-<name>} --update --target \"$SIDE_FILE\""
+      nothing_installed=1
     fi
   else
     cp "$GLOBAL_SRC" "$SIDE_FILE"
@@ -265,6 +292,13 @@ if [ "$want_repo" -eq 1 ]; then
     echo
     echo "✓ Dropped a per-repo template at $repo_target (edit its <PLACEHOLDER>s)."
   fi
+fi
+
+if [ "$nothing_installed" -eq 1 ]; then
+  echo
+  echo "✗ Nothing was installed — your existing files were left as they are."
+  echo "  Use --update (shown above) if you actually want to replace one."
+  exit 3
 fi
 
 echo

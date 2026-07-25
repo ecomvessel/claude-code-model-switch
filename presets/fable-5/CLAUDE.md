@@ -168,10 +168,19 @@ next, rather than compressing into fragments, arrow chains, or invented shorthan
 # Auto Mode Hard Line (applies to EVERY session)
 
 Auto-accept covers read-only checks, local edits, local tests, and local commits on a work branch.
-Auto-accept does NOT cover: merging production PRs, pushing to main/production, applying migrations
-to any remote/prod DB, changing env vars, or triggering production deploys. Each needs an explicit
-one-word confirmation, even with auto-accept on. (Fast-lane 🟢 merges may auto-proceed per the
-Merge-Safety policy above.)
+
+Auto-accept does NOT cover any of these — each needs an explicit one-word confirmation from the
+human, every time, even with auto-accept on:
+- merging production PRs, or pushing to main/production
+- applying migrations to any remote/prod DB, or editing production data directly
+- changing env vars, or triggering production deploys
+- **creating, rotating, revoking, or transmitting any credential or secret**
+- **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
+  channel or helpdesk
+
+The last two are gated on the ACTION, not on how confident the model is or how good it is at
+reasoning. Independent review is not a substitute for human approval here.
+(Fast-lane 🟢 merges may auto-proceed per the Merge-Safety policy above.)
 
 # Model Fallback (applies to EVERY session)
 
@@ -182,9 +191,10 @@ unversioned names silently go stale):
 If the model this policy calls for is unavailable (outage, deprecated, rate-limited):
 1. Fall back exactly one tier down (top-tier → seat → builder → cheap-reader) and explicitly flag
    that the work is running WITHOUT its normal tier — do not silently proceed as if nothing changed.
-2. For anything gated by "escalate up, always ask first": if Fable 5 is unavailable, say so and
-   continue on Opus 5 — it is a capable substitute for most of what Fable is used for. Only STOP and
-   ask if the task is one of the narrow cases where Fable specifically leads.
+2. For anything gated by "escalate up, always ask first": if Fable 5 is unavailable, STOP and tell
+   the human. Opus 5 is a capable substitute for most of what Fable does — say so, and say the work
+   would otherwise run on it — but the human decides whether to proceed on Opus 5 or wait. Work that
+   earned an escalation does not get silently downgraded.
 3. For routine delegate-down work (Sonnet 5 / Haiku 4.5 unavailable): fall back to the seat model
    and keep going — no need to ask, just note it happened.
 
