@@ -115,7 +115,7 @@ Merge-Safety policy above.)
 
 # Model Fallback (applies to EVERY session)
 
-Always name the SPECIFIC version when referring to a tier (e.g. "Opus 4.8", not just "Opus") —
+Always name the SPECIFIC version when referring to a tier (e.g. "Opus 5", not just "Opus") —
 model names change over time and an unversioned reference silently goes stale. Fill in your current
 versions here and update this line whenever you upgrade a tier:
 `<cheap-reader-vX> / <builder-vX> / <seat-vX> / <top-tier-vX>`.

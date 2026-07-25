@@ -10,19 +10,42 @@ branch → PR → merge flow.
 > behavior comes from the agent following the prose. It works reliably in practice, but it's
 > conventions, not enforcement. The real enforcement layer is GitHub branch protection + CI (Step 5).
 
-## Fast path
-Fastest: install a **preset** — model roles pre-filled for your plan, no editing needed. Run the
-one line that matches your plan ([`presets/`](./presets/README.md) explains each):
-```bash
-# fable-5 — you have Fable 5 access:
-curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset fable-5
+## Already installed an earlier version?
 
-# opus-4-8 — no Fable, Opus 4.8 is your best:
-curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset opus-4-8
+Updating this repo does **not** update the copy in your `~/.claude/`. To upgrade:
+```bash
+git clone https://github.com/ecomvessel/claude-code-model-switch
+cd claude-code-model-switch
+./install.sh --preset opus-5 --update
+```
+It backs up your file, shows the diff, and asks before writing. Run it from a clone, not piped
+through `curl` — it needs a terminal to ask you. Details: [`CHANGELOG.md`](./CHANGELOG.md).
+
+## Fast path
+
+Install a **preset** — model roles pre-filled for your plan. Requires **Claude Code 2.1.219+**
+(`claude --version`) for the Opus 5 presets. ([`presets/`](./presets/README.md) explains each.)
+```bash
+# opus-5 — recommended default:
+curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset opus-5
+
+# fable-5 — you have Fable 5 access and want a tier above the seat:
+curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset fable-5
 
 # sonnet-5 — you sit in Sonnet 5:
 curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset sonnet-5
 ```
+
+**Then finish the install — this part is not optional:**
+```
+/model     → select the seat your preset names
+/status    → confirm it actually took
+```
+A `CLAUDE.md` sets policy, not your seat. Nothing in Markdown can switch your model; if you skip
+this step the rules will assume a model you aren't running.
+
+The previous-generation `opus-4-8` preset is still installable (`--preset opus-4-8`) — Opus 4.8 is
+still an active model, just superseded by Opus 5 at the same price.
 
 Or just the blank global rules (you fill in the `<PLACEHOLDER>`s after):
 ```bash

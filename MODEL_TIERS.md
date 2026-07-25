@@ -33,7 +33,7 @@ Then update the single version line in `~/.claude/CLAUDE.md` (the **Model Fallba
 That one line is the only place model *names* live. Everything else refers to roles, so it keeps
 working across model generations untouched.
 
-> **Always name the specific version** ("Opus 4.8", not "Opus"). Unversioned names silently go stale
+> **Always name the specific version** ("Opus 5", not "Opus"). Unversioned names silently go stale
 > when a tier upgrades.
 
 ## When a model is unavailable (outage, deprecated, rate-limited)
@@ -53,7 +53,19 @@ a security or production call the missing top-tier model was supposed to make.**
 
 ## If you do not have Fable access
 
-Nothing in this pack requires Fable specifically. Use the best model you can actually select as your
-**top-tier** role. If Fable is unavailable, paid-only, API-only for your account, or later retired,
-map top-tier to Opus, Sonnet, or whatever your strongest available model is. The safety flow still
-works; you just lose the extra capability of that missing tier.
+Nothing in this pack requires Fable specifically — and as of v2.0.0 the recommended default preset
+(`opus-5`) does not use it at all. Opus 5 matches or beats Fable 5 on most published benchmarks at
+half the API price, so for most people the seat and the top tier are the same model and there is
+simply nothing to escalate to.
+
+Use the best model you can actually select as your **top-tier** role. If your strongest model is
+Sonnet, map top-tier there; the safety flow still works, you just lose the extra capability of that
+missing tier.
+
+## When seat and top-tier are the same model
+
+If your top tier IS your seat (the `opus-5` preset), do not keep an "ask before escalating" gate —
+there is nothing to escalate to, and asking permission to think hard in the model you are already
+sitting in is pure friction. High-stakes *reasoning* stays on the seat, unprompted. High-stakes
+*actions* (deploys, merges, migrations, credentials) still ask, because that gate is about safety,
+not about cost.

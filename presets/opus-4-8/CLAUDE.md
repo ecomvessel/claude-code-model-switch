@@ -1,7 +1,21 @@
+<!-- claude-code-model-switch v2.0.0 · preset: opus-4-8 -->
 <!--
-  PRESET: opus-4-8 — for plans WITHOUT Fable access, where Opus 4.8 is the strongest model.
+  PRESET: opus-4-8 — PREVIOUS-GENERATION COMPATIBILITY PRESET.
+
+  Kept so existing install commands keep working. Opus 4.8 is still an ACTIVE model at the same
+  price as Opus 5 ($5/$25 per MTok) — it is not deprecated and this preset is not broken.
+  It is simply superseded: Opus 5 matches or beats it, costs the same, and is the default Opus
+  in Claude Code 2.1.219+.
+
+  ==> New installs should use the `opus-5` preset. This one is for people who deliberately want
+      to stay on Opus 4.8, or who installed it before v2.0.0.
+
   Roles: Haiku 4.5 (cheap-reader) / Sonnet 5 (builder) / Opus 4.8 (seat AND top-tier).
-  Works as installed. Optional: list your production repos under "Graduated repos" below.
+
+  INSTALLING THIS FILE DOES NOT CHANGE YOUR MODEL. This file sets policy, not the seat.
+  After installing: run `/model`, select Opus 4.8, then `/status` to confirm it took.
+
+  Optional: list your production repos under "Graduated repos" below.
   Model names current as of mid-2026 — see MODEL_TIERS.md when a new model ships.
 -->
 
@@ -128,9 +142,11 @@ If the model this policy calls for is unavailable (outage, deprecated, rate-limi
 3. For routine delegate-down work (Sonnet 5 / Haiku 4.5 unavailable): fall back to the seat model
    and keep going — no need to ask, just note it happened.
 
-If you later get Fable 5 access: switch to the `fable-5` preset — same flow, plus a dedicated top
-tier for the high-stakes ~20%.
+**Upgrading:** switch to the `opus-5` preset — same flow, same price, a stronger seat, and rules
+tuned for how Opus 5 actually behaves. If you have Fable 5 access and want a dedicated tier above
+the seat for the hardest ~20%, use `fable-5` instead.
 
 # Honest limits (know this)
-These files are CONVENTIONS the model follows reliably — not hard enforcement. The real backstop is
-GitHub branch protection + CI. Add those under the production repos as the enforcement layer.
+These files are CONVENTIONS the model follows reliably — not hard enforcement. Installing this file
+does not select your model; run `/model` and confirm with `/status`. The real backstop for shipping
+safety is GitHub branch protection + CI. Add those under the production repos as the enforcement layer.

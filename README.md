@@ -11,27 +11,50 @@ plain-English safety check.
 > discipline unskippable. An LLM following prose can still misfire, so run both layers: the policy is
 > the habit, branch protection is the wall.
 
+## Upgrading from an earlier version
+
+Already installed this pack before **v2.0.0**? Your `~/.claude/CLAUDE.md` still names Opus 4.8 and
+still carries verification rules tuned for it — updating this repo does **not** update your file.
+
+```bash
+git clone https://github.com/ecomvessel/claude-code-model-switch
+cd claude-code-model-switch
+./install.sh --preset opus-5 --update
+```
+
+It backs up your current file, prints the full diff, and asks before writing. Custom edits are never
+merged automatically — if you've hand-tuned your file, you'll see the whole diff and decide yourself.
+Then run `/model`, pick Opus 5, and confirm with `/status`.
+
+What changed and why: [`CHANGELOG.md`](./CHANGELOG.md).
+
 ## Quickstart
 
-**Fastest: pick your preset** — model roles pre-filled for your plan, zero editing, works as
-installed. Run the ONE line that matches the models your Claude plan gives you:
+**Pick your preset** — model roles pre-filled for your plan, no `<PLACEHOLDER>` editing. Requires
+**Claude Code 2.1.219+** (`claude --version`) for the Opus 5 presets.
 
-You have **Fable 5** access (e.g. Max) — Haiku 4.5 reads / Sonnet 5 builds / Opus 4.8 seat / Fable 5 top tier:
+⭐ **Start here** — Opus 5 is your seat, Haiku 4.5 reads, Sonnet 5 builds:
+```bash
+curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset opus-5
+```
+
+You have **Fable 5** access (e.g. Max) and want a tier above the seat for the hardest ~20%:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset fable-5
 ```
 
-No Fable — **Opus 4.8** is your best model:
-```bash
-curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset opus-4-8
-```
-
-You sit in **Sonnet 5** (e.g. Pro), Opus 4.8 for the hard stuff:
+You sit in **Sonnet 5** (e.g. Pro), Opus 5 for the hard stuff:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ecomvessel/claude-code-model-switch/main/quick-install.sh | bash -s -- --preset sonnet-5
 ```
 
-Not sure which? What each preset routes where, and when to switch: [`presets/`](./presets/README.md).
+> ### ⚠️ Installing does not set your model
+> A `CLAUDE.md` is policy, not configuration — no Markdown file can select your seat. **Finish the
+> install:** run `/model`, pick the model your preset names, then `/status` to confirm. Skip this and
+> the rules will assume a model you aren't actually using.
+
+Previous-generation `opus-4-8` is still installable — see [`presets/`](./presets/README.md), which
+also covers `opus-5` vs `fable-5` and when to switch.
 
 **Or install the blank template** and fill in your own model names:
 ```bash
@@ -79,30 +102,35 @@ which model to use where. The "intelligence" is portable text — not magic, not
 ### 2. Work routes to the right model automatically
 ```
         ┌─ DELEGATE DOWN  → builder model writes code, cheap model reads   [silent, automatic]
-SEAT ───┼─ STAY ON SEAT   → planning, judgment, review                     [default]
-        └─ ESCALATE UP    → top-tier model                                 [ALWAYS asks first]
+SEAT ───┼─ STAY ON SEAT   → planning, judgment, review, high-stakes work   [default]
+        └─ ESCALATE UP    → top-tier model, if your preset has one above   [ALWAYS asks first]
+                              the seat                                      
 ```
-**Down is silent. Up asks.** The only two interruptions in the entire system:
-1. "Use the expensive top-tier model?"
-2. "Ship this to production?"
+**Down is silent. Up asks. Production always asks.**
 
-Everything cheaper than that just runs.
+On `opus-5` the seat *is* the top tier, so there's nothing to escalate to — high-stakes reasoning
+stays on the seat and needs no approval, leaving exactly one interruption: **"ship this to
+production?"** On `fable-5` and `sonnet-5` there's a model above the seat, so you get two.
 
-### 3. When it escalates to the top-tier model (design, danger, or money)
+### 3. When it escalates (presets with a tier above the seat)
 ```
-  1. Architecture / planning a new system
-  2. Hard or production debugging
-  3. Pre-merge or security review on a production repo
-  4. Anything touching migrations, credentials, or customer messaging
+  fable-5   → Fable 5 for very large / long-horizon runs, and the
+              task shapes where Fable still leads Opus 5
+  sonnet-5  → Opus 5 for architecture, hard debugging, security review,
+              migrations / credentials / customer messaging
 ```
 Never for routine coding. ~20% of work, tops.
 
-### 4. Nothing is "done" until it's proven
-Before any build is called done, it self-verifies against a **Definition of Done** (build/lint/tests
-pass, DB queried to confirm data, APIs/crons exercised, UI checked as a user *and* matched against the
-DB). Then a **fresh independent subagent** — one that didn't write the code — adversarially tries to
-break it, and fixes loop until it comes back clean. The independence comes from the fresh context, so
-it's automatic (no second vendor required).
+### 4. Verification scaled to risk
+A build isn't done because it compiled. It runs the repo's real build/lint/test commands, and when
+the change touches a **database, an API route/cron/webhook, or the UI**, those get exercised for
+real — query run, endpoint hit, UI checked against the source of truth. Then it reports what it
+actually ran, including failures.
+
+An **independent reviewer** with fresh context — a subagent that didn't write the code — runs
+adversarially on changes that earn it: production repos, auth/payments/credentials/migrations,
+anything hard to reverse. Not on every diff. Opus 5 already self-verifies as it works, so a
+reflexive second pass on a typo fix buys repeated work, not safety.
 
 ### 5. Safety rails on every change
 ```

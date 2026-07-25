@@ -22,7 +22,7 @@ Do NOT edit `main` directly; `git push` of a branch is not "live" — merge to `
 
 ## Model lane (which model does what in THIS repo)
 Default to **Sonnet 5** for features; UI → Sonnet 5. **Escalate to the strongest available top-tier
-model (Fable 5 if you have access, otherwise Opus 4.8 or your current best model) for:** the pricing /
+model (Opus 5, or Fable 5 if you have access and the job is genuinely huge) for:** the pricing /
 proration data-model design, any change to the Stripe webhook or payment flow, security review before
 an auth or billing change ships, and any DB migration on the customer database. Ask before any
 top-tier or production action.
