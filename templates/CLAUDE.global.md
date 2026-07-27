@@ -108,14 +108,23 @@ Whenever a PR merge comes up, do NOT dump a technical report on the human. Inste
 # Auto Mode Hard Line (applies to EVERY session)
 
 Auto-accept covers read-only checks, local edits, local tests, and local commits on a work branch.
-Auto-accept does NOT cover: merging production PRs, pushing to main/production, applying migrations
-to any remote/prod DB, changing env vars, or triggering production deploys. Each needs an explicit
-one-word confirmation, even with auto-accept on. (Fast-lane 🟢 merges may auto-proceed per the
-Merge-Safety policy above.)
+
+Auto-accept does NOT cover any of these — each needs an explicit one-word confirmation from the
+human, every time, even with auto-accept on:
+- merging production PRs, or pushing to main/production
+- applying migrations to any remote/prod DB, or editing production data directly
+- changing env vars, or triggering production deploys
+- **creating, rotating, revoking, or transmitting any credential or secret**
+- **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
+  channel or helpdesk
+
+The last two are gated on the ACTION, not on how confident the model is or how good it is at
+reasoning. Independent review is not a substitute for human approval here.
+(Fast-lane 🟢 merges may auto-proceed per the Merge-Safety policy above.)
 
 # Model Fallback (applies to EVERY session)
 
-Always name the SPECIFIC version when referring to a tier (e.g. "Opus 4.8", not just "Opus") —
+Always name the SPECIFIC version when referring to a tier (e.g. "Opus 5", not just "Opus") —
 model names change over time and an unversioned reference silently goes stale. Fill in your current
 versions here and update this line whenever you upgrade a tier:
 `<cheap-reader-vX> / <builder-vX> / <seat-vX> / <top-tier-vX>`.

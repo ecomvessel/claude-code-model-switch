@@ -14,12 +14,16 @@ required=(
   README.md
   SETUP.md
   LICENSE
+  CHANGELOG.md
   MODEL_TIERS.md
   install.sh
   quick-install.sh
+  scripts/test-install.sh
+  scripts/_pty_run.py
   templates/CLAUDE.global.md
   templates/CLAUDE.repo.md
   presets/README.md
+  presets/opus-5/CLAUDE.md
   presets/fable-5/CLAUDE.md
   presets/opus-4-8/CLAUDE.md
   presets/sonnet-5/CLAUDE.md
@@ -38,6 +42,36 @@ if grep -rn "PLACEHOLDER\|<YOUR" presets/*/CLAUDE.md 2>/dev/null; then
   echo "  a preset still contains a placeholder — presets must work as installed"; fail=1
 else
   echo "  ok  presets contain no placeholders"
+fi
+
+echo "==> Every preset carries a version stamp"
+for p in presets/*/CLAUDE.md; do
+  name="$(basename "$(dirname "$p")")"
+  if head -n 1 "$p" | grep -q "^<!-- claude-code-model-switch v.* preset: $name -->$"; then
+    echo "  ok  $p"
+  else
+    echo "  MISSING/WRONG STAMP  $p (line 1 must be: <!-- claude-code-model-switch vX.Y.Z · preset: $name -->)"
+    fail=1
+  fi
+done
+
+echo "==> No stale model assigned to a ROLE in active configs"
+# Mentioning Opus 4.8 in prose (upgrade notes, comparisons, changelog) is fine and wanted.
+# What must never go stale is Opus 4.8 sitting in a ROLE SLOT — seat / top-tier / builder /
+# cheap-reader / escalation target — anywhere except the compatibility preset that is meant
+# to name it. That is the exact signature of a half-finished migration.
+ROLE_CONTEXT='Default seat|Escalate (UP )?to|\(seat|\(top-tier|\(builder|\(cheap-reader|seat AND top-tier|seat \+ top-tier'
+STALE_HITS=$(grep -rnE "($ROLE_CONTEXT)" \
+    presets templates examples 2>/dev/null \
+  | grep -E 'Opus[ -]?4\.?8' \
+  | grep -v '^presets/opus-4-8/CLAUDE.md:' \
+  || true)
+if [ -n "$STALE_HITS" ]; then
+  echo "  Opus 4.8 is still assigned to a role outside the compatibility preset:"
+  printf '%s\n' "$STALE_HITS" | sed 's/^/    /'
+  fail=1
+else
+  echo "  ok  no stale model in any role slot"
 fi
 
 echo "==> Relative Markdown links resolve"
@@ -77,6 +111,13 @@ if bash -n quick-install.sh; then
   echo "  ok  quick-install.sh parses"
 else
   echo "  quick-install.sh has a syntax error"; fail=1
+fi
+
+echo "==> install.sh behavioral tests (fresh install, sidecar, --update, backups, refusals)"
+if bash scripts/test-install.sh; then
+  echo "  ok  install.sh behaves correctly"
+else
+  echo "  install.sh behavioral tests failed"; fail=1
 fi
 
 if [ "$fail" -eq 0 ]; then

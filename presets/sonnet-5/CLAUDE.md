@@ -1,8 +1,14 @@
+<!-- claude-code-model-switch v2.0.0 · preset: sonnet-5 -->
 <!--
   PRESET: sonnet-5 — for plans where you sit in Sonnet 5 day-to-day (e.g. Pro) with limited
   access to a stronger model for the hard stuff.
-  Roles: Haiku 4.5 (cheap-reader) / Sonnet 5 (builder + seat) / Opus 4.8 (top-tier, if available).
-  Works as installed. Optional: list your production repos under "Graduated repos" below.
+  Roles: Haiku 4.5 (cheap-reader) / Sonnet 5 (builder + seat) / Opus 5 (top-tier, if available).
+
+  REQUIRES Claude Code 2.1.219+ if you want the Opus 5 escalation tier. Check `claude --version`.
+  INSTALLING THIS FILE DOES NOT CHANGE YOUR MODEL. This file sets policy, not the seat.
+  After installing: run `/model`, select Sonnet 5, then `/status` to confirm it took.
+
+  Optional: list your production repos under "Graduated repos" below.
   Model names current as of mid-2026 — see MODEL_TIERS.md when a new model ships.
 -->
 
@@ -24,17 +30,21 @@ delegates the rest.
    lint/typecheck-fix loops, simple refactors, UI/styling) → **Sonnet 5** subagents (same model as
    the seat, but a fresh scoped context — the isolation is the point). Bound the scope: no scope
    expansion, no deploy, no merge, no live-API calls, stop after report.
-2. **Escalate UP to Opus 4.8, OR any PRODUCTION ACTION = ALWAYS ask first.** "Production action"
+2. **Escalate UP to Opus 5, OR any PRODUCTION ACTION = ALWAYS ask first.** "Production action"
    means the live target branch, a deploy, a prod DB/migration, or prod env/secrets — NOT ordinary
    branch work inside a production repo. Creating a branch, editing files on it, and running local
    tests are normal and need no ask; merging/deploying/migrating do.
 
-**Escalate to Opus 4.8 ONLY for:** (1) architecture/planning a new system, (2) hard or production
+**Escalate to Opus 5 ONLY for:** (1) architecture/planning a new system, (2) hard or production
 debugging, (3) pre-merge or security review on a production repo, (4) anything touching DB
 migrations, credentials, or customer messaging. **UI/styling work → Sonnet 5.**
-Opus 4.8 time is limited on this plan — reserve it for design, danger, or money (~20% of work),
-never routine coding. If Opus 4.8 is not available on your plan at all, high-stakes work stays on
+Opus 5 time is limited on this plan — reserve it for design, danger, or money (~20% of work),
+never routine coding. If Opus 5 is not available on your plan at all, high-stakes work stays on
 Sonnet 5 and the ask-first gates still apply in full.
+
+Once escalated to Opus 5, do not stack extra verification passes on top of it — it self-verifies as
+it works, and a reflexive second reviewer mostly buys repeated work. See Independent Verify below
+for the cases that genuinely warrant one.
 
 # Two Lanes: Fast vs Proper-Flow (applies to EVERY repo)
 
@@ -111,28 +121,38 @@ Whenever a PR merge comes up, do NOT dump a technical report on the human. Inste
 # Auto Mode Hard Line (applies to EVERY session)
 
 Auto-accept covers read-only checks, local edits, local tests, and local commits on a work branch.
-Auto-accept does NOT cover: merging production PRs, pushing to main/production, applying migrations
-to any remote/prod DB, changing env vars, or triggering production deploys. Each needs an explicit
-one-word confirmation, even with auto-accept on. (Fast-lane 🟢 merges may auto-proceed per the
-Merge-Safety policy above.)
+
+Auto-accept does NOT cover any of these — each needs an explicit one-word confirmation from the
+human, every time, even with auto-accept on:
+- merging production PRs, or pushing to main/production
+- applying migrations to any remote/prod DB, or editing production data directly
+- changing env vars, or triggering production deploys
+- **creating, rotating, revoking, or transmitting any credential or secret**
+- **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
+  channel or helpdesk
+
+The last two are gated on the ACTION, not on how confident the model is or how good it is at
+reasoning. Independent review is not a substitute for human approval here.
+(Fast-lane 🟢 merges may auto-proceed per the Merge-Safety policy above.)
 
 # Model Fallback (applies to EVERY session)
 
 Current tier versions (update this line whenever a tier upgrades — always name the SPECIFIC version;
 unversioned names silently go stale):
-`Haiku 4.5 (cheap-reader) / Sonnet 5 (builder + seat) / Opus 4.8 (top-tier, if available)`.
+`Haiku 4.5 (cheap-reader) / Sonnet 5 (builder + seat) / Opus 5 (top-tier, if available)`.
 
 If the model this policy calls for is unavailable (outage, deprecated, rate-limited):
-1. Fall back exactly one tier down (Opus 4.8 → Sonnet 5 → Haiku 4.5) and explicitly flag that the
+1. Fall back exactly one tier down (Opus 5 → Sonnet 5 → Haiku 4.5) and explicitly flag that the
    work is running WITHOUT its normal tier — do not silently proceed as if nothing changed.
-2. For anything gated by "escalate up, always ask first": if Opus 4.8 is unavailable, STOP and tell
+2. For anything gated by "escalate up, always ask first": if Opus 5 is unavailable, STOP and tell
    the human — do not auto-substitute a weaker model for a security/migration decision. Ask whether
    to proceed on Sonnet 5 or wait.
 3. For routine delegate-down work (Haiku 4.5 unavailable): fall back to the seat model and keep
    going — no need to ask, just note it happened.
 
-If you later get Fable 5 access: switch to the `fable-5` preset — same flow, stronger top tier.
+If you move up to a plan where you sit in Opus 5 day-to-day: switch to the `opus-5` preset.
 
 # Honest limits (know this)
-These files are CONVENTIONS the model follows reliably — not hard enforcement. The real backstop is
-GitHub branch protection + CI. Add those under the production repos as the enforcement layer.
+These files are CONVENTIONS the model follows reliably — not hard enforcement. Installing this file
+does not select your model; run `/model` and confirm with `/status`. The real backstop for shipping
+safety is GitHub branch protection + CI. Add those under the production repos as the enforcement layer.
