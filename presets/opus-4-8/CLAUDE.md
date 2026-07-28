@@ -1,4 +1,4 @@
-<!-- claude-code-model-switch v2.0.0 · preset: opus-4-8 -->
+<!-- claude-code-model-switch v2.0.1 · preset: opus-4-8 -->
 <!--
   PRESET: opus-4-8 — PREVIOUS-GENERATION COMPATIBILITY PRESET.
 

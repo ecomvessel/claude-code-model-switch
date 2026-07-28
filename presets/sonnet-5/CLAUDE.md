@@ -1,4 +1,4 @@
-<!-- claude-code-model-switch v2.0.0 · preset: sonnet-5 -->
+<!-- claude-code-model-switch v2.0.1 · preset: sonnet-5 -->
 <!--
   PRESET: sonnet-5 — for plans where you sit in Sonnet 5 day-to-day (e.g. Pro) with limited
   access to a stronger model for the hard stuff.

@@ -1,4 +1,4 @@
-<!-- claude-code-model-switch v2.0.0 · preset: fable-5 -->
+<!-- claude-code-model-switch v2.0.1 · preset: fable-5 -->
 <!--
   PRESET: fable-5 — the specialist option, for plans WITH Fable 5 access (e.g. Max).
   Roles: Haiku 4.5 (cheap-reader) / Sonnet 5 (builder) / Opus 5 (seat) / Fable 5 (top-tier).

@@ -1,4 +1,4 @@
-<!-- claude-code-model-switch v2.0.0 · preset: opus-5 -->
+<!-- claude-code-model-switch v2.0.1 · preset: opus-5 -->
 <!--
   PRESET: opus-5 — the recommended default.
   Roles: Haiku 4.5 (cheap-reader) / Sonnet 5 (builder) / Opus 5 (seat AND top-tier).
