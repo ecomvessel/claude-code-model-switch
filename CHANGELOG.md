@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.0.1 — safety-gate tightening
+
+Patch release. No model routing changed; no install command changed.
+
+- **The credential gate was too narrow.** v2.0.0 gated *creating, rotating, revoking, or
+  transmitting* a secret, which left reading one back, revealing, copying, exporting, importing, or
+  deleting it ungated — an agent could surface a key without tripping the rule. Now covers any
+  direct handling. Ordinary *use* of already-configured authentication (a CLI or MCP tool that is
+  already logged in) is explicitly exempt, so this does not add approval prompts to normal work.
+- **"they are the ONLY interruptions" was not true.** That phrasing (inherited from v1) appeared in
+  `fable-5`, `sonnet-5`, `opus-4-8`, and the blank template while those same files define several
+  other stop-and-ask points. Removed the claim; the gates themselves are unchanged. `opus-5` was
+  already correct here.
+- **The delegation cap could suppress a mandatory reviewer.** "A separate reviewer is for the cases
+  named in Independent Verify only" read as excluding the Merge-Safety subagent, which the same file
+  requires. The cap now explicitly never overrides a required review, and "commit to the delegation"
+  is clarified to not mean accepting a safety finding unexamined.
+
 ## v2.0.0 — Opus 5
 
 **If you installed before this release, your `~/.claude/CLAUDE.md` is unchanged.** Updating this

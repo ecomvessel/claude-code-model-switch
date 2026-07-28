@@ -49,11 +49,17 @@ exceeds it.
   modules, bulk reading you would otherwise do yourself at seat prices.
 - **Do NOT** delegate work you could finish in a handful of tool calls — a few file reads, a
   handful of edits, a simple search.
-- **Do NOT** spawn a subagent to double-check your own work. Verification belongs in the main loop
-  (see Definition of Done); a separate reviewer is for the cases named in Independent Verify only.
+- **Do NOT** spawn a subagent purely to re-read work you just did. Routine verification belongs in
+  the main loop (see Definition of Done).
 - Keep spawn counts low. If one subagent can do it, use one. Never fan out beyond ~20 in parallel
   unless the human explicitly asks.
 - Commit to the delegation: once a subagent reports, do not redo its work or re-derive its findings.
+
+**This cap NEVER overrides a required review.** The Independent Verify reviewer and the Merge-Safety
+subagent are mandatory gates wherever their own triggers fire — spawn them every time, regardless of
+this cap. The cap governs *convenience* delegation only. And "commit to the delegation" means don't
+redo a subagent's work; it does NOT mean accepting a safety finding unexamined — a claim about a
+security, migration, credential, or customer-facing risk still gets checked before you act on it.
 
 # Two Lanes: Fast vs Proper-Flow (applies to EVERY repo)
 
@@ -166,7 +172,10 @@ human, every time, even with auto-accept on:
 - merging production PRs, or pushing to main/production
 - applying migrations to any remote/prod DB, or editing production data directly
 - changing env vars, or triggering production deploys
-- **creating, rotating, revoking, or transmitting any credential or secret**
+- **any direct handling of a credential or secret** — creating, rotating, revoking, transmitting,
+  reading back, revealing, copying, exporting, importing, or deleting one. (Ordinary *use* of
+  already-configured authentication — a CLI or MCP tool that is already logged in — is normal work
+  and needs no approval. Surfacing the secret itself does.)
 - **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
   channel or helpdesk
 

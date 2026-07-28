@@ -16,7 +16,7 @@ deploy, or migration: show the evidence first (what was checked, what it showed)
 Default seat = **<YOUR DEFAULT MODEL, e.g. the strongest "planner" model you pay for>**. The seat is
 the model YOU sit in; it plans, decides, and reviews. It delegates the rest.
 
-**Two gates govern all model movement — they are the ONLY interruptions:**
+**Two gates govern all model movement:**
 1. **Delegate DOWN = automatic and silent, no asking.** Push grunt work (bulk reading, repo surveys,
    logs/docs) to the cheapest model and mechanical build-from-a-clear-plan (boilerplate, tests,
    lint/typecheck-fix loops, simple refactors) to a mid-tier "builder" model — as subagents. Bound
@@ -114,7 +114,10 @@ human, every time, even with auto-accept on:
 - merging production PRs, or pushing to main/production
 - applying migrations to any remote/prod DB, or editing production data directly
 - changing env vars, or triggering production deploys
-- **creating, rotating, revoking, or transmitting any credential or secret**
+- **any direct handling of a credential or secret** — creating, rotating, revoking, transmitting,
+  reading back, revealing, copying, exporting, importing, or deleting one. (Ordinary *use* of
+  already-configured authentication — a CLI or MCP tool that is already logged in — is normal work
+  and needs no approval. Surfacing the secret itself does.)
 - **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
   channel or helpdesk
 

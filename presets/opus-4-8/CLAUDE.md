@@ -32,7 +32,7 @@ Default seat = **Opus 4.8**. The seat is the model YOU sit in; it plans, decides
 delegates the rest. In this setup Opus 4.8 is ALSO the top tier — there is no stronger model to
 escalate to, so high-stakes work stays on the seat; the ask-first gates below still apply in full.
 
-**Two gates govern all model movement — they are the ONLY interruptions:**
+**Two gates govern all model movement:**
 1. **Delegate DOWN = automatic and silent, no asking.** Bulk reading / repo surveys / logs / docs →
    **Haiku 4.5** subagents. Mechanical build-from-a-clear-plan (boilerplate, tests,
    lint/typecheck-fix loops, simple refactors, UI/styling) → **Sonnet 5** subagents. Bound the
@@ -128,7 +128,10 @@ human, every time, even with auto-accept on:
 - merging production PRs, or pushing to main/production
 - applying migrations to any remote/prod DB, or editing production data directly
 - changing env vars, or triggering production deploys
-- **creating, rotating, revoking, or transmitting any credential or secret**
+- **any direct handling of a credential or secret** — creating, rotating, revoking, transmitting,
+  reading back, revealing, copying, exporting, importing, or deleting one. (Ordinary *use* of
+  already-configured authentication — a CLI or MCP tool that is already logged in — is normal work
+  and needs no approval. Surfacing the secret itself does.)
 - **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
   channel or helpdesk
 
