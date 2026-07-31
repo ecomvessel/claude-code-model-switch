@@ -16,7 +16,7 @@ deploy, or migration: show the evidence first (what was checked, what it showed)
 Default seat = **<YOUR DEFAULT MODEL, e.g. the strongest "planner" model you pay for>**. The seat is
 the model YOU sit in; it plans, decides, and reviews. It delegates the rest.
 
-**Two gates govern all model movement — they are the ONLY interruptions:**
+**Two gates govern all model movement:**
 1. **Delegate DOWN = automatic and silent, no asking.** Push grunt work (bulk reading, repo surveys,
    logs/docs) to the cheapest model and mechanical build-from-a-clear-plan (boilerplate, tests,
    lint/typecheck-fix loops, simple refactors) to a mid-tier "builder" model — as subagents. Bound
@@ -114,7 +114,15 @@ human, every time, even with auto-accept on:
 - merging production PRs, or pushing to main/production
 - applying migrations to any remote/prod DB, or editing production data directly
 - changing env vars, or triggering production deploys
-- **creating, rotating, revoking, or transmitting any credential or secret**
+- **exposing or changing a credential or secret** — creating, rotating, revoking, or deleting
+  one; copying, moving, importing, exporting, or otherwise transferring its value anywhere —
+  another file, store, system, service, or person; or exposing it in output, chat, a commit, a
+  PR, or a log. (NOT gated: a yes/no check that a secret exists or is configured — the var is
+  set, the file is there, it's non-empty. Anything that narrows the value beyond set/unset —
+  prefixes, substrings, lengths, encodings, hashes, format probing, or guess-and-check — counts
+  as exposing it. Ordinary *use* of already-configured
+  authentication — a CLI or MCP tool that is already logged in — is normal work and needs no
+  approval.)
 - **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
   channel or helpdesk
 

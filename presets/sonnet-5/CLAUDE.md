@@ -1,4 +1,4 @@
-<!-- claude-code-model-switch v2.0.0 · preset: sonnet-5 -->
+<!-- claude-code-model-switch v2.0.1 · preset: sonnet-5 -->
 <!--
   PRESET: sonnet-5 — for plans where you sit in Sonnet 5 day-to-day (e.g. Pro) with limited
   access to a stronger model for the hard stuff.
@@ -24,7 +24,7 @@ deploy, or migration: show the evidence first (what was checked, what it showed)
 Default seat = **Sonnet 5**. The seat is the model YOU sit in; it plans, decides, and reviews. It
 delegates the rest.
 
-**Two gates govern all model movement — they are the ONLY interruptions:**
+**Two gates govern all model movement:**
 1. **Delegate DOWN = automatic and silent, no asking.** Bulk reading / repo surveys / logs / docs →
    **Haiku 4.5** subagents. Mechanical build-from-a-clear-plan (boilerplate, tests,
    lint/typecheck-fix loops, simple refactors, UI/styling) → **Sonnet 5** subagents (same model as
@@ -127,7 +127,15 @@ human, every time, even with auto-accept on:
 - merging production PRs, or pushing to main/production
 - applying migrations to any remote/prod DB, or editing production data directly
 - changing env vars, or triggering production deploys
-- **creating, rotating, revoking, or transmitting any credential or secret**
+- **exposing or changing a credential or secret** — creating, rotating, revoking, or deleting
+  one; copying, moving, importing, exporting, or otherwise transferring its value anywhere —
+  another file, store, system, service, or person; or exposing it in output, chat, a commit, a
+  PR, or a log. (NOT gated: a yes/no check that a secret exists or is configured — the var is
+  set, the file is there, it's non-empty. Anything that narrows the value beyond set/unset —
+  prefixes, substrings, lengths, encodings, hashes, format probing, or guess-and-check — counts
+  as exposing it. Ordinary *use* of already-configured
+  authentication — a CLI or MCP tool that is already logged in — is normal work and needs no
+  approval.)
 - **sending anything to a customer** — email, SMS, push, or a message posted into a customer-facing
   channel or helpdesk
 

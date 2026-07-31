@@ -17,7 +17,7 @@ deploy, or migration: show the evidence first (what was checked, what it showed)
 Default seat = **Opus 5**. The seat is the model I sit in; it plans, decides, and reviews. It
 delegates the rest.
 
-**Two gates govern all model movement — they are the ONLY interruptions:**
+**Two gates govern all model movement:**
 1. **Delegate DOWN = automatic and silent.** Bulk reading / repo surveys / logs → **Haiku 4.5**.
    Mechanical build-from-a-clear-plan (boilerplate, tests, lint/typecheck fixes, simple refactors,
    UI/styling) → **Sonnet 5**. As subagents, scoped: no deploy, no merge, no live-API calls.
@@ -31,7 +31,9 @@ If your top tier IS your seat (no Fable), high-stakes reasoning stays on the sea
 approval — only production actions ask.
 
 **Delegation cap:** Opus 5 reaches for subagents readily. Don't delegate what you could finish in a
-handful of tool calls, don't spawn a subagent to check your own work, and keep spawn counts low.
+handful of tool calls, don't spawn a subagent purely to re-read work you just did, and keep spawn
+counts low. This cap NEVER overrides a required review — Independent Verify and the Merge-Safety
+subagent are mandatory wherever their triggers fire.
 
 # Model Fallback (applies to EVERY session)
 

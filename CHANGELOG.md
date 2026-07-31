@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.0.1 — safety-gate tightening
+
+Patch release. No model routing changed; no install command changed.
+
+- **The credential gate was too narrow — and then too blunt.** v2.0.0 gated *creating, rotating,
+  revoking, or transmitting* a secret, which left revealing, copying, exporting, or deleting one
+  ungated — an agent could surface a key without tripping the rule. The gate now sits on the real
+  risk boundary: creating/rotating/revoking/deleting a credential, sending it anywhere, or
+  **exposing its value** (printing it into output, chat, a commit, a PR, a file, or a log) all
+  require approval — "transferring" is mechanism-independent (a local `cp` or clipboard write
+  counts), and probes that narrow the value without printing it (substrings, lengths, encodings,
+  hashes, format probing, guess-and-check) count as exposure. Explicitly NOT gated: a yes/no
+  check that a secret exists or is configured (the var is set, the file is there, it's
+  non-empty) and ordinary *use* of already-configured authentication — so
+  everyday debugging like `grep -c SUPABASE .env.local` never prompts, while `cat .env.local`
+  into a transcript does.
+- **"they are the ONLY interruptions" was not true.** That phrasing (inherited from v1) appeared in
+  `fable-5`, `sonnet-5`, `opus-4-8`, and the blank template while those same files define several
+  other stop-and-ask points. Removed the claim; the gates themselves are unchanged. `opus-5` was
+  already correct here.
+- **The delegation cap could suppress a mandatory reviewer.** "A separate reviewer is for the cases
+  named in Independent Verify only" read as excluding the Merge-Safety subagent, which the same file
+  requires. The cap now explicitly never overrides a required review, and "commit to the delegation"
+  is clarified to not mean accepting a safety finding unexamined.
+
 ## v2.0.0 — Opus 5
 
 **If you installed before this release, your `~/.claude/CLAUDE.md` is unchanged.** Updating this

@@ -44,13 +44,24 @@ else
   echo "  ok  presets contain no placeholders"
 fi
 
-echo "==> Every preset carries a version stamp"
+echo "==> Every preset carries a version stamp matching the CHANGELOG"
+# The newest "## vX.Y.Z" heading in CHANGELOG.md is the release being shipped.
+# Every preset stamp must match it — otherwise a patched file is indistinguishable
+# from the version it patched, which defeats the point of stamping.
+CHANGELOG_VERSION="$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | sed 's/^## v//')"
+if [ -z "$CHANGELOG_VERSION" ]; then
+  echo "  could not read a version from the top of CHANGELOG.md"; fail=1
+else
+  echo "  CHANGELOG says: v$CHANGELOG_VERSION"
+fi
 for p in presets/*/CLAUDE.md; do
   name="$(basename "$(dirname "$p")")"
-  if head -n 1 "$p" | grep -q "^<!-- claude-code-model-switch v.* preset: $name -->$"; then
+  if head -n 1 "$p" | grep -q "^<!-- claude-code-model-switch v${CHANGELOG_VERSION} .* preset: $name -->$"; then
     echo "  ok  $p"
   else
-    echo "  MISSING/WRONG STAMP  $p (line 1 must be: <!-- claude-code-model-switch vX.Y.Z · preset: $name -->)"
+    echo "  WRONG/MISSING STAMP  $p"
+    echo "      expected line 1: <!-- claude-code-model-switch v${CHANGELOG_VERSION} · preset: $name -->"
+    echo "      got:             $(head -n 1 "$p")"
     fail=1
   fi
 done
